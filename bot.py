@@ -36,6 +36,23 @@ fal_mesajlari = {
     ]
 }
 
+# Pulsuz AI funksiyası (Hugging Face demo endpoint)
+DEMO_AI_URL = "https://api-inference.huggingface.co/models/distilgpt2"
+
+def ask_ai(question):
+    payload = {"inputs": question}
+    try:
+        response = requests.post(DEMO_AI_URL, json=payload, timeout=30)
+        if response.status_code == 200:
+            data = response.json()
+            if isinstance(data, list) and "generated_text" in data[0]:
+                return data[0]["generated_text"]
+            return "🤖 AI cavabı hazırda mövcud deyil 😔"
+        else:
+            return "🤖 AI cavabı hazırda mövcud deyil 😔"
+    except:
+        return "🤖 AI cavabı hazırda mövcud deyil 😔"
+
 # /start komandası
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
@@ -50,7 +67,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "/meme – random meme gör\n"
             "/zarafat – zarafatlı mesaj al\n"
             "/weather <şəhər> – hava proqnozu al\n"
-            "/update – yeniliklər barədə qrupa mesaj at"
+            "/update – yeniliklər barədə qrupa mesaj at\n"
+            "/ask – AI ilə söhbət et"
         )
     except:
         pass
@@ -205,6 +223,16 @@ async def update_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except:
         pass
 
+# /ask komandası (AI funksiyası)
+async def ask(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("⚠️ Zəhmət olmasa sualını yaz: /ask <sual>")
+        return
+    question = " ".join(context.args)
+    await update.message.reply_text("🤖 AI cavabı hazırlanır…")
+    answer = ask_ai(question)
+    await update.message.reply_text(f"🤖 AI cavabı:\n{answer}")
+
 # Gələn mesajları yoxlayan handler
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.message.from_user.username or update.message.from_user.first_name
@@ -250,7 +278,7 @@ async def daily_goodbye(context: ContextTypes.DEFAULT_TYPE):
         pass
 
 # Bot tokeni və qurulması
-TOKEN = "8374641120:AAHwVXzvAoE8KyD8RHfXYYsszZt7Gj_qMeA"
+TOKEN = "8374641120:AAHwVXzvAoE8KyD8RHfXYYsszZt7Gj_qMeA"  # burada öz bot tokenini qoy
 app = ApplicationBuilder().token(TOKEN).build()
 
 # Handlers əlavə et
@@ -265,6 +293,7 @@ app.add_handler(CommandHandler("meme", meme))
 app.add_handler(CommandHandler("zarafat", zarafat))
 app.add_handler(CommandHandler("weather", weather))
 app.add_handler(CommandHandler("update", update_command))
+app.add_handler(CommandHandler("ask", ask))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
 # JobQueue istifadə edərək startup və gündəlik mesaj
